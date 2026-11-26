@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Audio Steganography{% endblock %}
+{% block content %}
+<div class="wrap page" id="audio">
+  <div class="rise"><h1 class="title">Audio Steganography</h1><p class="lead" style="margin-top:4px">Hide a text message in the lowest bit of 16-bit WAV samples, then recover it. The change is inaudible, and a CRC32 check detects tampering.</p></div>
+  <div class="two">
+    <section class="card pad col rise" style="--i:1;gap:18px">
+      <h2 class="sec">1. Embed</h2>
+      <div><span class="lbl">Cover audio (16-bit PCM WAV, up to 10 MB)</span>
+        <label class="chk"><input type="checkbox" id="a-sample" checked>Use the built-in 3-second sample tone</label>
+        <input class="field" type="file" id="a-file" accept=".wav,audio/wav" disabled style="margin-top:6px"></div>
+      <div><label class="lbl" for="a-text">Secret message</label><textarea class="field mono" id="a-text" rows="3">Audio_Session_01::Token=7c1e9a</textarea></div>
+      <div class="row">
+        <div class="grow"><label class="lbl" for="a-method">Method</label><select class="field" id="a-method"><option value="prng">Key-Randomized PRNG LSB</option><option value="sequential">Sequential LSB</option></select></div>
+        <div class="grow"><label class="lbl" for="a-key">Passkey</label><input class="field mono" id="a-key" type="password" autocomplete="off" value="LabSec#2026"></div>
+      </div>
+      <div class="banner er" id="a-err" role="alert" hidden>{{ icon('alert-c') }}<span class="msg"></span></div>
+      <div><button class="btn pri" type="button" id="a-embed">{{ icon('lock') }}<span>Embed in audio</span></button></div>
+      <div id="a-out" class="col" hidden style="gap:10px">
+        <audio id="a-player" controls style="width:100%"></audio>
+        <table class="tbl" style="width:100%"><tbody id="a-metrics"></tbody></table>
+        <a class="btn pri" id="a-dl" href="#" download>{{ icon('download') }}Download stego WAV</a>
+      </div>
+    </section>
+    <section class="card pad col rise" style="--i:2;gap:18px" aria-live="polite">
+      <h2 class="sec">2. Extract</h2>
+      <p class="t2 sm">Reads the stego audio you just made. Change the method or passkey to see a controlled failure.</p>
+      <div class="row">
+        <div class="grow"><label class="lbl" for="x-method">Method</label><select class="field" id="x-method"><option value="prng">Key-Randomized PRNG LSB</option><option value="sequential">Sequential LSB</option></select></div>
+        <div class="grow"><label class="lbl" for="x-key">Passkey</label><input class="field mono" id="x-key" type="password" autocomplete="off" value="LabSec#2026"></div>
+      </div>
+      <div><button class="btn pri" type="button" id="x-run" disabled>{{ icon('search') }}<span>Extract message</span></button></div>
+      <div class="banner" id="x-res" hidden><span class="msg mono" style="word-break:break-all"></span></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const tok = () => document.querySelector('meta[name="csrf-token"]')?.content || "";
+  let ref = "";
+  const post = async (url, fd) => {
+    const r = await fetch(url, {method: "POST", body: fd, headers: {"X-CSRF-Token": tok()}, credentials: "same-origin"});
+    return r.json();
+  };
+  $("a-sample").addEventListener("change", e => { $("a-file").disabled = e.target.checked; });
+  $("a-embed").addEventListener("click", async () => {
+    const fd = new FormData();
+    fd.append("method", $("a-method").value); fd.append("key", $("a-key").value); fd.append("text", $("a-text").value);
+    if ($("a-sample").checked) fd.append("use_sample", "1"); else if ($("a-file").files[0]) fd.append("wav", $("a-file").files[0]);
+    const err = $("a-err"); err.hidden = true;
+    const r = await post("/api/audio/embed", fd);
+    if (!r.ok) { err.querySelector(".msg").textContent = r.error; err.hidden = false; return; }
+    ref = r.ref; $("a-player").src = r.url; $("a-dl").href = r.download; $("a-out").hidden = false; $("x-run").disabled = false;
+    const d = r.details, rows = [["Duration", d.seconds + " s (" + d.samples.toLocaleString() + " samples)"],
+      ["Capacity", d.capacity_bytes.toLocaleString() + " B"], ["Payload", d.payload_bytes + " B (" + d.utilization_pct + "%)"],
+      ["MSE", d.mse.toFixed(4)], ["SNR", d.snr_label + " dB"],
+      ["Cover SHA-256", d.cover_sha256.slice(0, 16) + "…"], ["Stego SHA-256", d.stego_sha256.slice(0, 16) + "…"]];
+    $("a-metrics").innerHTML = rows.map(x => "<tr><th style='text-align:left'>" + x[0] + "</th><td class='mono'>" + x[1] + "</td></tr>").join("");
+  });
+  $("x-run").addEventListener("click", async () => {
+    const fd = new FormData(); fd.append("method", $("x-method").value); fd.append("key", $("x-key").value); fd.append("ref", ref);
+    const r = await post("/api/audio/extract", fd), box = $("x-res"), msg = box.querySelector(".msg");
+    box.hidden = false;
+    msg.textContent = !r.ok ? r.error : r.found ? "Recovered: " + r.text + "  (SHA-256 " + r.sha256.slice(0, 12) + "…)" : "Extraction failed: " + r.message;
+  });
+})();
+</script>
+{% endblock %}

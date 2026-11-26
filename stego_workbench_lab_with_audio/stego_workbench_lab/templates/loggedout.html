@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Logged out{% endblock %}
+{% block nav %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="centerpage">
+  <div class="col rise" style="align-items:center;max-width:440px;gap:16px">
+    <span class="mark big" aria-hidden="true"><i></i><i></i><i></i><i class="lsb"></i></span>
+    <h1 class="title" style="font-size:28px;line-height:36px">You have been logged out</h1>
+    <p class="t2">Your session was closed and temporary data stays on this computer. Log in again to pick up where you left off.</p>
+    <div class="row" style="justify-content:center">
+      <a class="btn pri" href="{{ url_for('login_page') }}">{{ icon('user') }}Login again</a>
+      <button class="btn" type="button" id="exit-app">Exit</button>
+    </div>
+    <p class="sm mu" id="exit-note" hidden>You can close this tab now. Stop the server with Ctrl+C in the terminal.</p>
+    <p class="sm mu">Steganography Workbench and Steganalysis Lab — Educational use only</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module">
+  document.getElementById("exit-app").addEventListener("click", () => {
+    window.close();
+    document.getElementById("exit-note").hidden = false;
+  });
+</script>{% endblock %}

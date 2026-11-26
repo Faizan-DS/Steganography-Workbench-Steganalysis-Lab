@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Guides &amp; Presets{% endblock %}
+{% block content %}
+<div class="wrap page" style="gap:48px">
+  <div class="rise">
+    <h1 class="title">Guides, Algorithms and Sample Presets</h1>
+    <p class="lead" style="margin-top:4px">Interactive tutorials, mathematical formulas, case studies, and calibrated test images.</p>
+    <div class="seg" style="margin-top:16px" role="navigation" aria-label="Sections">
+      <button type="button" data-jump="gallery" class="on">Sample Gallery</button><button type="button" data-jump="tutorials">Tutorials</button><button type="button" data-jump="reference">Reference</button><button type="button" data-jump="usecases">Use Cases</button><button type="button" data-jump="plans">Plans</button>
+    </div>
+  </div>
+
+  <section id="gallery" class="col" style="scroll-margin-top:16px">
+    <h2 class="sec">Sample Gallery</h2>
+    <p class="t2">Three deterministic images are generated on first launch. Capacity is computed from each image's pixel count.</p>
+    <div class="gal" id="gal"><div class="skel" style="height:300px"></div><div class="skel" style="height:300px"></div><div class="skel" style="height:300px"></div></div>
+  </section>
+
+  <section id="tutorials" class="col" style="scroll-margin-top:16px">
+    <h2 class="sec">Tutorials</h2>
+    <div class="cols3">
+      {% set tuts = [
+        ('Hide a message with Sequential LSB', 'Embed a short text in the gradient image and read the PSNR. This is the simplest scheme and the easiest to detect.', url_for('workbench') ~ '?tab=embed&method=sequential&cover=sample:gradient', 'lock', 'Beginner'),
+        ('Add a key with PRNG LSB', 'Scatter bits with a SHA-256 seeded generator so only someone with the passkey can read them.', url_for('workbench') ~ '?tab=embed&method=prng&cover=sample:geometric', 'key', 'Beginner'),
+        ('Break it with JPEG', 'Compress the stego image at Q = 75 and compare BER across all three schemes.', url_for('workbench') ~ '?tab=stress&cover=sample:texture', 'flask', 'Intermediate'),
+        ('Find the hidden data', 'Run the Lab on an image and read the three evidence cards, the bit-plane and the score.', url_for('lab') ~ '?mode=steganalysis&image=sample:texture', 'search', 'Intermediate'),
+      ] %}
+      {% for t, d, href, ic, lvl in tuts %}
+      <div class="card pad col" style="gap:12px">
+        <div class="row between">{{ icon(ic, 'lg') }}<span class="badge">{{ lvl }}</span></div>
+        <h3 class="sec">{{ t }}</h3><p class="t2">{{ d }}</p>
+        <a class="btn pri" style="margin-top:auto;align-self:flex-start" href="{{ href }}">{{ icon('play') }}Start Lab</a>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="reference" class="col" style="scroll-margin-top:16px">
+    <h2 class="sec">Metrics and Algorithm Reference</h2>
+    <div class="cols3">
+      <div class="card pad col" style="gap:8px"><h3 class="sub">Sequential LSB</h3><p class="t2">Replaces the lowest bit of each colour byte in order. Capacity is the largest of the three schemes.</p><div class="formula">capacity = ⌊W·H·3 / 8⌋ − 13 bytes</div></div>
+      <div class="card pad col" style="gap:8px"><h3 class="sub">Key-Randomized PRNG LSB</h3><p class="t2">Positions come from Python's random.Random seeded with SHA-256 of the passkey, so the bit order is secret.</p><div class="formula">seed = int(SHA256(key))<br>pos = rng.randrange(W·H·3)</div></div>
+      <div class="card pad col" style="gap:8px"><h3 class="sub">Redundant / Majority-Vote</h3><p class="t2">Writes every bit three times, spread a third of the image apart, and reads back with a 2-of-3 vote.</p><div class="formula">bit = (c₁ + c₂ + c₃ ≥ 2)<br>capacity = sequential / 3</div></div>
+      <div class="card pad col" style="gap:8px"><h3 class="sub">MSE and PSNR</h3><p class="t2">How much the pixels changed. Identical images give MSE 0 and an infinite PSNR.</p><div class="formula">MSE = mean((cover − stego)²)<br>PSNR = 10·log₁₀(255² / MSE) dB</div></div>
+      <div class="card pad col" style="gap:8px"><h3 class="sub">Bit error rate</h3><p class="t2">Fraction of hidden bits that differ after a distortion. Random guessing gives 50%.</p><div class="formula">BER = errors / total bits</div></div>
+      <div class="card pad col" style="gap:8px"><h3 class="sub">Packet header</h3><p class="t2">Every payload starts with 13 bytes so extraction can fail safely instead of returning garbage.</p><div class="formula">"STGL" | type(1) | length(4) | CRC32(4)</div></div>
+      <div class="card pad col" style="gap:8px"><h3 class="sub">Chi-square pair-of-values</h3><p class="t2">LSB embedding equalises the counts of values 2k and 2k+1. A high p-value means the pairs look equalised.</p><div class="formula">χ² = Σ (n₂ₖ − n̄)² / n̄<br>n̄ = (n₂ₖ + n₂ₖ₊₁) / 2</div></div>
+      <div class="card pad col" style="gap:8px"><h3 class="sub">LSB entropy and bit-balance</h3><p class="t2">Measures how random the lowest bit plane looks, block by block.</p><div class="formula">H = −p·log₂p − (1−p)·log₂(1−p)</div></div>
+      <div class="card pad col" style="gap:8px"><h3 class="sub">Suspicion score</h3><p class="t2">Weighted mean of three sub-scores, renormalised over the checks you enable.</p><div class="formula">{{ '%.2f'|format(weights.entropy) }}·entropy + {{ '%.2f'|format(weights.chi) }}·chi² + {{ '%.2f'|format(weights.residual) }}·residual<br>Low &lt; {{ thresholds[0] }} · Moderate ≤ {{ thresholds[1] }} · High &gt; {{ thresholds[1] }}</div></div>
+    </div>
+  </section>
+
+  <section id="usecases" class="col" style="scroll-margin-top:16px">
+    <h2 class="sec">Use Cases and Success Stories</h2>
+    <p class="t2">Illustrative scenarios for classroom discussion. They are examples, not reports of real incidents.</p>
+    <div class="cols3">
+      <div class="card pad col" style="gap:8px"><span class="badge inf" style="align-self:flex-start">Use case</span><h3 class="sub">Digital watermarking</h3><p class="t2">A photographer embeds an ownership ID with the redundant scheme so a lightly edited copy can still be traced.</p></div>
+      <div class="card pad col" style="gap:8px"><span class="badge inf" style="align-self:flex-start">Use case</span><h3 class="sub">Covert channels</h3><p class="t2">A red-team exercise hides a small token in an image upload. The Lab shows whether a defender could notice.</p></div>
+      <div class="card pad col" style="gap:8px"><span class="badge inf" style="align-self:flex-start">Use case</span><h3 class="sub">Forensic triage</h3><p class="t2">An analyst screens a folder of images, then reads the bit-plane and chi-square evidence for the highest scores.</p></div>
+      <div class="card pad col" style="gap:8px"><span class="badge ok" style="align-self:flex-start">Success story</span><h3 class="sub">The class that beat JPEG</h3><p class="t2">Students saw sequential LSB fail at Q = 75, then recovered the payload by combining the redundant scheme with a gentler quality setting.</p></div>
+      <div class="card pad col" style="gap:8px"><span class="badge ok" style="align-self:flex-start">Success story</span><h3 class="sub">Brute force in seconds</h3><p class="t2">A weak passkey from a short wordlist was found automatically, which motivated a lesson on key strength.</p></div>
+    </div>
+  </section>
+
+  <section id="plans" class="col" style="scroll-margin-top:16px">
+    <div class="row between"><h2 class="sec">Plans</h2><span class="badge wn">Demo only, no payments</span></div>
+    <div class="plans">
+      {% for name, p in plans.items() %}
+      <div class="card plan {{ 'cur' if name == plan }}" data-plan="{{ name }}">
+        <div class="row between"><h3 class="sec">{{ name }}</h3><span class="badge ok" data-cur {{ 'hidden' if name != plan }}>{{ icon('check') }}Current</span></div>
+        <div class="mono" style="font-size:28px;font-weight:500">{{ p.price }}<span class="sm mu" style="font-family:var(--font)"> / month</span></div>
+        <ul>{% for f in p.features %}<li>{{ icon('check') }}{{ f }}</li>{% endfor %}</ul>
+        <button class="btn {{ '' if name == plan else 'pri' }}" type="button" data-select="{{ name }}" style="margin-top:auto" {{ 'disabled' if name == plan }}>{{ 'Selected' if name == plan else 'Select ' ~ name }}</button>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card pad-s row between" id="sub-status" aria-live="polite">
+      <div><b>Updated Subscription Status</b><div class="t2" id="sub-text">Current plan: <b>{{ plan }}</b>. No payment is taken in this demo.</div></div>
+      <span class="badge ok lg" id="sub-badge">{{ icon('check-c') }}{{ plan }}</span>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/guides.js') }}"></script>{% endblock %}

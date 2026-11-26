@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}{{ code }}{% endblock %}
+{% block nav %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="centerpage">
+  <div class="col" style="align-items:center;max-width:480px;gap:16px">
+    <span class="mark big" aria-hidden="true"><i></i><i></i><i></i><i class="lsb"></i></span>
+    <div class="bignum mono">{{ code }}</div>
+    <h1 class="title" style="font-size:24px;line-height:32px">{{ title }}</h1>
+    <p class="t2">{{ message }}</p>
+    <div class="row" style="justify-content:center">
+      {% if user %}<a class="btn pri" href="{{ url_for('home') }}">{{ icon('arrow') }}Back to Home</a>{% else %}<a class="btn pri" href="{{ url_for('splash') }}">{{ icon('arrow') }}Back to Start</a>{% endif %}
+      <button class="btn" type="button" onclick="history.back()">Go back</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

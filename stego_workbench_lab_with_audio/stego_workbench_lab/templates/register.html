@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Register{% endblock %}
+{% block nav %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="split">
+  {% include "partials/authside.html" %}
+  <div class="authmain">
+    <div class="authform rise" style="--i:1">
+      <form id="reg-form" class="col" style="gap:18px" method="post" action="#" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div><h2>Create your account</h2><p class="t2" style="margin-top:4px">Register to save runs, reports and settings in your own workspace.</p></div>
+        <div><label class="lbl" for="r-user">Username</label><input class="field" id="r-user" autocomplete="username" required autofocus><div class="err" id="e-username" hidden></div></div>
+        <div><label class="lbl" for="r-name">Display name <span class="mu">(optional)</span></label><input class="field" id="r-name" autocomplete="name"></div>
+        <div>
+          <label class="lbl" for="r-pw">Password</label>
+          <input class="field" id="r-pw" type="password" autocomplete="new-password" required>
+          <div class="meter" id="meter" style="margin-top:8px" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="sm mu" id="meter-label" style="margin-top:4px">Strength: enter a password</div>
+          <ul class="rules" id="rules" style="margin-top:8px">
+            <li data-r="len">{{ icon('check-c') }}At least 8 characters</li>
+            <li data-r="case">{{ icon('check-c') }}Upper and lower case letters</li>
+            <li data-r="num">{{ icon('check-c') }}A number</li>
+            <li data-r="sym">{{ icon('check-c') }}A symbol</li>
+          </ul>
+          <div class="err" id="e-password" hidden></div>
+        </div>
+        <div><label class="lbl" for="r-cf">Confirm password</label><input class="field" id="r-cf" type="password" autocomplete="new-password" required><div class="err" id="e-confirm" hidden></div></div>
+        <button class="btn pri block" type="submit" id="reg-btn"><span class="lbl-t">Create Account</span></button>
+        <div style="text-align:center" class="t2">Already registered? <a href="{{ url_for('login_page') }}" style="color:var(--ac);font-weight:500">Login</a></div>
+      </form>
+      <section id="reg-done" class="card pad col" style="align-items:center;text-align:center;gap:12px" hidden aria-live="polite">
+        <span class="badge ok lg">{{ icon('check-c') }}Account Created</span>
+        <h2>You're all set</h2>
+        <p class="t2">Your account <b id="done-user"></b> is ready. Log in to open the workbench.</p>
+        <a class="btn pri block" href="{{ url_for('login_page') }}">Go to Login{{ icon('arrow') }}</a>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

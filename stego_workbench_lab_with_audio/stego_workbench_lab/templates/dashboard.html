@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="wrap page" id="dash">
+  <div class="col rise" style="gap:16px">
+    <h1 class="title">Dashboard</h1>
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" data-tab="metrics" class="on">Metrics</button>
+      <button type="button" role="tab" data-tab="history">History</button>
+      <button type="button" role="tab" data-tab="reports">Reports</button>
+      <button type="button" role="tab" data-tab="settings">Profile and Settings</button>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <section id="tab-metrics" class="col" style="gap:24px">
+    <div class="kpis" id="kpis">{% for i in range(6) %}<div class="card kpi"><div class="skel" style="height:80px"></div></div>{% endfor %}</div>
+    <div class="two">
+      <div class="card pad col" style="gap:16px;flex:2 1 560px"><div class="row between"><h2 class="sec">Runs over time</h2><span class="mono sm mu" id="line-sub">Last 14 days</span></div><div id="line"><div class="skel" style="height:220px"></div></div></div>
+      <div class="card pad col" style="gap:16px;flex:1 1 300px"><h2 class="sec">Operations by module</h2><div id="donut"><div class="skel" style="height:140px"></div></div></div>
+    </div>
+    <div class="card pad col" style="gap:8px"><div class="row between"><h2 class="sec">Recent runs</h2><button class="lnk" type="button" data-goto="history">View all history</button></div><div class="tw" id="recent"></div></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-history" class="card pad col" style="gap:16px" hidden>
+    <div class="row between">
+      <h2 class="sec">History</h2>
+      <div class="row">
+        <label class="sr" for="f-mod">Filter by module</label>
+        <select class="field" id="f-mod" style="width:auto"><option value="">All modules</option><option>Workbench</option><option>Lab</option></select>
+        <label class="sr" for="f-q">Search runs</label>
+        <input class="field" id="f-q" type="search" placeholder="Search" style="width:180px">
+        <div class="seg sm" id="view-toggle" role="group" aria-label="View"><button type="button" data-view="table" class="on" aria-label="Table view">{{ icon('list') }}Table</button><button type="button" data-view="timeline" aria-label="Timeline view">{{ icon('clock') }}Timeline</button></div>
+      </div>
+    </div>
+    <div class="tw" id="hist"></div>
+    <div class="row"><button class="btn" type="button" data-export="runs-json">{{ icon('download') }}Export all history (JSON)</button><button class="btn" type="button" data-export="runs-csv">{{ icon('download') }}Export all history (CSV)</button></div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="tab-reports" class="card pad col" style="gap:8px" hidden>
+    <div class="row between"><h2 class="sec">Reports</h2><div class="row"><button class="btn" type="button" data-export="reports-json">{{ icon('download') }}Export all (JSON)</button><button class="btn" type="button" data-export="reports-csv">{{ icon('download') }}Export all (CSV)</button></div></div>
+    <div id="reports"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="col" style="gap:24px" hidden>
+    <div class="two">
+      <form class="card pad col" id="profile-form" style="gap:16px" novalidate>
+        <h2 class="sec">Profile &amp; Preferences</h2>
+        <div><label class="lbl" for="s-name">Full Name</label><input class="field" id="s-name" required></div>
+        <div><label class="lbl" for="s-email">Email</label><input class="field" id="s-email" type="email"></div>
+        <div class="row between"><span class="t2">Plan</span><span class="badge ok" id="s-plan">—</span></div>
+        <div><label class="lbl" for="s-method">Default hiding method</label><select class="field" id="s-method">{% for k, v in methods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div><label class="lbl" for="s-thr">High-distortion warning threshold (% utilization)</label><input class="field mono" id="s-thr" type="number" min="1" max="100" step="1"></div>
+        <label class="chk" style="justify-content:space-between"><span>Theme: dark</span><input type="checkbox" id="s-theme"></label>
+        <label class="chk" style="justify-content:space-between"><span>Auto-save forensic reports after each run</span><input type="checkbox" id="s-auto"></label>
+        <div class="banner er" id="profile-err" role="alert" hidden>{{ icon('alert-c') }}<span class="msg"></span></div>
+        <div><button class="btn pri" type="submit">Save changes</button></div>
+      </form>
+      <div class="col" style="gap:24px;flex:1 1 440px">
+        <form class="card pad col" id="pw-form" style="gap:16px" novalidate>
+          <h2 class="sec">Change password</h2>
+          <div><label class="lbl" for="pw-cur">Current password</label><input class="field" id="pw-cur" type="password" autocomplete="current-password"></div>
+          <div><label class="lbl" for="pw-new">New password</label><input class="field" id="pw-new" type="password" autocomplete="new-password"></div>
+          <div><label class="lbl" for="pw-cf">Confirm new password</label><input class="field" id="pw-cf" type="password" autocomplete="new-password"></div>
+          <div class="banner er" id="pw-err" role="alert" hidden>{{ icon('alert-c') }}<span class="msg"></span></div>
+          <div><button class="btn" type="submit">Update password</button></div>
+        </form>
+        <div class="card pad col" style="gap:16px">
+          <h2 class="sec">Storage &amp; Danger Zone</h2>
+          <div class="row"><button class="btn" type="button" id="clear-temp">Clear temporary uploads/outputs</button><button class="btn" type="button" id="reset-demo">Reset demo data</button></div>
+          <div class="banner er row between" style="align-items:center"><span>Deleting your account removes all runs, reports and files</span><button class="btn dng" type="button" id="del-acct">Delete account</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

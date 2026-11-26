@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Splash{% endblock %}
+{% block nav %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="bootwrap">
+  <div class="col rise" style="align-items:center;text-align:center;gap:16px">
+    <span class="mark big" aria-hidden="true"><i></i><i></i><i></i><i class="lsb"></i></span>
+    <h1 class="title" style="color:#fff">Steganography Workbench<br>and Steganalysis Lab</h1>
+    <p style="color:var(--shell-mu);font-size:16px">Hide. Extract. Detect. A forensic image-security lab.</p>
+  </div>
+  <section class="card pad rise col" style="--i:1;width:100%;max-width:520px;gap:16px" aria-label="System Initialization" aria-live="polite">
+    <div class="row between" style="flex-wrap:nowrap"><h2 class="sec" style="font-size:16px">System Initialization</h2><span class="mono sm" id="state-label" style="color:var(--shell-mu)">Running checks</span></div>
+    <div id="rows">
+      {% for k, t in [('folders','Local folders'),('db','Database'),('samples','Sample images'),('session','Session')] %}
+      <div class="chkrow wait" data-key="{{ k }}">{{ icon('refresh', 'spin') }}<div class="grow"><div style="font-weight:500">{{ t }}</div><div class="mono sm mu">Checking</div></div></div>
+      {% endfor %}
+    </div>
+    <div class="banner er" id="fail" role="alert" hidden>{{ icon('alert-c') }}<div><div style="font-weight:600" id="fail-title">Initialization failed</div><div id="fail-detail" style="font-weight:400"></div></div></div>
+    <div><div class="row between" style="margin-bottom:6px"><span class="sm mu">Initialization progress</span><span class="mono sm" id="pct">0%</span></div><div class="bar live" id="bar"><i style="--v:0"></i></div></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" type="button" id="retry" hidden>{{ icon('refresh') }}Retry</button>
+      <a class="btn pri" id="continue" href="{{ url_for('login_page') }}" aria-disabled="true">Continue{{ icon('arrow') }}</a>
+    </div>
+    <div style="text-align:center" class="t2">New user? <a href="{{ url_for('register_page') }}" style="color:#2DD4BF;font-weight:500">Register</a> <span class="mu sm" id="auto" style="display:block"></span></div>
+  </section>
+  <div class="mono sm" style="color:var(--shell-mu);text-align:center">Running locally on 127.0.0.1:5000 · v2.4.0 · Educational use only</div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

@@ -1,0 +1,16 @@
+{% from "partials/macros.html" import icon %}
+<aside class="side">
+  <a class="brand" href="{{ url_for('splash') }}" style="font-size:18px"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i class="lsb"></i></span>Stego Lab</a>
+  <div class="col rise" style="gap:32px;max-width:520px">
+    <div>
+      <h1>Steganography Workbench and Steganalysis Lab</h1>
+      <p>University information-security laboratory for covert image payload embedding, distortion resilience testing, and statistical anomaly detection.</p>
+    </div>
+    <div class="col" style="gap:20px">
+      <div class="feat">{{ icon('lock') }}<div><b>Embed</b><br><span>Sequential LSB, Keyed PRNG, and Redundant Watermark schemes.</span></div></div>
+      <div class="feat">{{ icon('flask') }}<div><b>Stress-Test</b><br><span>Benchmark bit-error survival against JPEG, resize, noise, and crop.</span></div></div>
+      <div class="feat">{{ icon('search') }}<div><b>Detect</b><br><span>Chi-Square PoV, LSB Entropy, and Noise Residual forensic scoring.</span></div></div>
+    </div>
+  </div>
+  <div class="mono sm" style="color:var(--shell-mu)">127.0.0.1:5000 · Educational use only</div>
+</aside>

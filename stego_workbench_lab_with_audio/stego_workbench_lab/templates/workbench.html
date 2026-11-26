@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/picker.html" import cover_picker %}
+{% block title %}Steganography Workbench{% endblock %}
+
+{% block content %}
+<div class="wrap page" data-threshold="{{ settings.warn_threshold }}" data-default-method="{{ settings.default_method }}" id="wb">
+  <div class="row between rise" style="align-items:flex-end">
+    <div><h1 class="title">Steganography Workbench</h1><p class="lead" style="margin-top:4px">Embed covert payloads, extract hidden messages, or stress-test survival under image distortions.</p></div>
+    <div class="seg" role="tablist" aria-label="Choose function" id="mode-tabs">
+      <button type="button" role="tab" data-mode="embed" class="on">Embed Payload</button>
+      <button type="button" role="tab" data-mode="extract">Extract Payload</button>
+      <button type="button" role="tab" data-mode="stress">Robustness Stress-Test</button>
+    </div>
+  </div>
+  <div class="navgrid rise" style="--i:1;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px" aria-label="Function summary">
+    <button type="button" class="card nc scheme" data-mode-card="embed" style="background:var(--sf)"><span class="row">{{ icon('lock', 'lg') }}<b>Embed</b><span class="badge ok" id="embed-done" hidden>{{ icon('check') }}Done</span></span><span class="t2 sm">Select cover, define hiding scheme, add password</span></button>
+    <button type="button" class="card nc scheme" data-mode-card="extract" style="background:var(--sf)"><span class="row">{{ icon('search', 'lg') }}<b>Extract</b></span><span class="t2 sm">Known scheme or brute-force auto-detect</span></button>
+    <button type="button" class="card nc scheme" data-mode-card="stress" style="background:var(--sf)"><span class="row">{{ icon('bolt', 'lg') }}<b>Stress-Test</b></span><span class="t2 sm">JPEG compression, resize, noise, and crop</span></button>
+  </div>
+
+  <!-- ================= EMBED ================= -->
+  <section id="panel-embed" class="col" style="gap:24px">
+    <div class="steps" aria-label="Steps" id="steps">
+      <span class="step" data-step="1"><b>1</b>Select Cover</span>
+      <span class="step" data-step="2"><b>2</b>Define Hiding Scheme</span>
+      <span class="step" data-step="3"><b>3</b>Add Password <span class="mu" style="font-weight:400">(optional)</span></span>
+      <span class="step" data-step="4"><b>4</b>Review and Embed</span>
+    </div>
+    <div class="two">
+      <div class="card pad col rise" style="gap:20px">
+        <div class="banner wn" id="warn-params" role="alert" hidden>{{ icon('warn') }}<span>Parameters incomplete: Step 3 requires a passkey when Key-Randomized PRNG LSB is selected.</span></div>
+        <div><span class="lbl">1. Cover Image</span>{{ cover_picker('pick-embed') }}</div>
+        <div>
+          <span class="lbl">2. Secret Payload</span>
+          <div class="seg" id="ptype" style="margin-bottom:8px"><button type="button" data-ptype="text" class="on">Text message</button><button type="button" data-ptype="file">File</button></div>
+          <div id="p-text"><label class="sr" for="payload-text">Secret message</label><textarea class="field mono" id="payload-text" rows="3">Lab_Session_04::AuthToken=9f8a7c2e1b4d</textarea><div class="mono sm mu" style="margin-top:6px" id="p-text-meta"></div></div>
+          <div id="p-file" hidden>
+            <label class="drop"><input class="sr" type="file" id="payload-file">{{ icon('file', 'lg') }}<b>Choose a file to hide</b><span class="sm">Any file type, up to 5 MB and within capacity.</span></label>
+            <div class="card pad-s" id="p-file-info" style="margin-top:8px" hidden><div class="row between"><b id="pf-name"></b><span class="mono sm" id="pf-size"></span></div><div class="mono sm mu" style="word-break:break-all" id="pf-hash"></div></div>
+          </div>
+        </div>
+        <div>
+          <label class="lbl" for="passkey">3. Passkey / Seed</label>
+          <div class="row" style="flex-wrap:nowrap"><div class="grow" style="position:relative"><input class="field mono" id="passkey" type="password" autocomplete="off" placeholder="Required for PRNG LSB" style="padding-right:48px"><button class="iconbtn" id="pk-eye" type="button" aria-label="Show passkey" style="position:absolute;right:0;top:0;color:var(--mu)">{{ icon('eye') }}</button></div><button class="btn" type="button" id="pk-gen">{{ icon('key') }}Generate random key</button></div>
+        </div>
+        <div>
+          <span class="lbl">Hiding Scheme</span>
+          <div class="col" style="gap:8px" id="schemes">
+            <button type="button" class="scheme on" data-method="sequential" aria-pressed="true"><span class="row between"><b>Sequential LSB</b><span class="badge wn">Low robustness</span></span><span class="t2 sm">Writes bits linearly across RGB channels. Highest capacity, vulnerable to Chi-Square.</span></button>
+            <button type="button" class="scheme" data-method="prng" aria-pressed="false"><span class="row between"><b>Key-Randomized PRNG LSB</b><span class="badge inf">Stealthy</span></span><span class="t2 sm">Scatters bits pseudo-randomly using a SHA-256 seeded PRNG.</span></button>
+            <button type="button" class="scheme" data-method="redundant" aria-pressed="false"><span class="row between"><b>Redundant / Majority-Vote Watermark</b><span class="badge ok">High resilience</span></span><span class="t2 sm">3x bit repetition with majority voting to survive mild noise and cropping.</span></button>
+          </div>
+        </div>
+        <div>
+          <div class="row between" style="margin-bottom:6px"><span class="mono" id="cap-text">Maximum capacity: —</span><span class="mono mu" id="cap-used">—</span></div>
+          <div class="bar" id="cap-bar"><i style="--v:0"></i></div>
+          <div class="sm mu" style="margin-top:6px" id="cap-note">Select a cover image to compute capacity</div>
+        </div>
+        <div class="banner er" id="err-capacity" role="alert" hidden>{{ icon('alert-c') }}<span id="err-capacity-msg"></span></div>
+        <div class="banner wn" id="warn-util" role="status" hidden>{{ icon('warn') }}<span id="warn-util-msg"></span></div>
+        <div class="row"><button class="btn pri" type="button" id="embed-btn" disabled>{{ icon('lock') }}<span>Embed Payload</span></button><button class="btn" type="button" id="embed-reset">Reset</button></div>
+      </div>
+
+      <div class="card pad col rise" style="--i:1;gap:16px" aria-live="polite">
+        <div class="row between"><h2 class="sec">Embed Output &amp; Comparison</h2><span class="badge ok" id="embed-badge" hidden>{{ icon('check-c') }}Embed Complete</span></div>
+        <div class="empty" id="embed-empty">{{ icon('image', 'xl') }}<b>No output yet</b><span class="sm">Pick a cover, write a message and choose Embed Payload. The before and after comparison appears here.</span></div>
+        <div class="col" id="embed-skel" hidden style="gap:12px"><div class="skel" style="height:240px"></div><div class="skel" style="height:56px"></div></div>
+        <div class="col" id="embed-result" hidden style="gap:16px">
+          <div class="banner wn" id="out-warn" role="status" hidden>{{ icon('warn') }}<span>High distortion risk. Utilization is above your threshold, so the change is more detectable by statistical tests.</span></div>
+          <div class="cmp" id="cmp" style="--p:50%"><span class="chip" style="left:12px">Original Cover</span><span class="chip" style="right:12px">Stego Image</span><img id="cmp-a" alt="Original cover image"><img id="cmp-b" class="top" alt="Stego image"><div class="hd"><button type="button" id="cmp-h" aria-label="Compare split position. Use left and right arrow keys">{{ icon('arrows-h') }}</button></div></div>
+          <div class="row" style="align-items:stretch">
+            <div class="tile"><div class="mu sm" id="t-mse">MSE</div><div class="v" id="m-mse">—</div></div>
+            <div class="tile"><div class="mu sm" id="t-psnr">PSNR (dB)</div><div class="v" id="m-psnr">—</div></div>
+            <div class="tile"><div class="mu sm" id="t-util">Utilization</div><div class="v" id="m-util">—</div></div>
+            <div class="tile"><div class="mu sm">Exec Time</div><div class="v" id="m-ms">—</div></div>
+          </div>
+          <div class="row">
+            <a class="btn pri" id="dl-stego" href="#" download>{{ icon('download') }}Download Stego PNG</a>
+            <button class="btn" type="button" id="dl-receipt">{{ icon('code') }}Download JSON Receipt</button>
+            <button class="btn" type="button" id="to-extract">Send to Extract{{ icon('arrow') }}</button>
+            <button class="btn" type="button" id="to-lab">Send to Lab{{ icon('arrow') }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= EXTRACT ================= -->
+  <section id="panel-extract" class="two" hidden>
+    <div class="card pad col rise" style="gap:20px">
+      <h2 class="sec">Stego Input &amp; Mode</h2>
+      <div>
+        <div class="row" style="padding:12px;border:1px solid var(--ln);border-radius:var(--r);background:var(--sf2);flex-wrap:nowrap" id="last-out">
+          <img id="last-thumb" alt="" style="width:48px;height:48px;border-radius:6px;object-fit:cover;background:var(--sf3)" hidden>
+          <div class="grow"><b>Use last generated stego output</b><div class="mono sm mu" id="last-meta">No stego output yet. Embed a payload first, or choose an image below.</div></div>
+          <button class="btn sm" type="button" id="use-last" disabled>Use</button>
+        </div>
+      </div>
+      <div><span class="lbl">Or choose another image</span>{{ cover_picker('pick-extract') }}</div>
+      <div class="mono sm" id="ex-selected" style="padding:8px 12px;border-radius:var(--r);background:var(--sf2);border:1px solid var(--ln)">Selected: none</div>
+      <div><span class="lbl">Extraction Mode</span><div class="seg" id="ex-mode"><button type="button" data-xmode="known" class="on">Known scheme</button><button type="button" data-xmode="brute">Unknown (Brute-Force)</button></div></div>
+      <div id="known-fields" class="col" style="gap:16px">
+        <div><label class="lbl" for="ex-method">Method</label><select class="field" id="ex-method"><option value="prng">Key-Randomized PRNG LSB</option><option value="sequential">Sequential LSB</option><option value="redundant">Redundant / Majority-Vote</option></select></div>
+        <div><label class="lbl" for="ex-key">Passkey</label><input class="field mono" id="ex-key" type="password" autocomplete="off"></div>
+      </div>
+      <div id="brute-fields" hidden>
+        <label class="lbl" for="ex-words">Passkey Wordlist (one per line)</label>
+        <textarea class="field mono" id="ex-words" rows="5">secret123
+admin2026
+LabSec#2026</textarea>
+        <div class="sm mu" style="margin-top:4px">Tries every method. Key-based schemes are tried with each word.</div>
+      </div>
+      <div id="ex-prog" hidden><div class="row between" style="margin-bottom:6px"><span class="mono sm" id="ex-prog-t">Working</span><span class="mono sm mu" id="ex-prog-p"></span></div><div class="bar live"><i id="ex-bar" style="--v:.1"></i></div></div>
+      <div><button class="btn pri" type="button" id="ex-btn">{{ icon('search') }}<span>Extract</span></button></div>
+    </div>
+    <div class="card pad col rise" style="--i:1;gap:16px" aria-live="polite">
+      <div class="row between"><h2 class="sec">Result</h2><span class="badge ok" id="ex-badge" hidden></span></div>
+      <div class="empty" id="ex-empty">{{ icon('unlock', 'xl') }}<b>Nothing extracted yet</b><span class="sm">Choose an image and a mode, then select Extract.</span></div>
+      <div class="col" id="ex-ok" hidden style="gap:12px">
+        <div id="ex-text-box" hidden><div class="mono" id="ex-text" style="padding:16px;border-radius:var(--r);background:var(--sf2);border:1px solid var(--ln);white-space:pre-wrap;word-break:break-word"></div><div style="margin-top:8px"><button class="btn sm" type="button" id="ex-copy">{{ icon('copy') }}Copy</button></div></div>
+        <div id="ex-file-box" hidden class="card pad-s col" style="gap:8px"><div class="row between"><b>Hidden file extracted</b><span class="badge ok">{{ icon('check') }}Hash verified</span></div><div class="mono" id="ex-fname"></div><div class="mono sm mu" id="ex-fsize"></div><div class="mono sm" style="word-break:break-all" id="ex-fhash"></div><div><a class="btn pri" id="ex-dl" href="#">{{ icon('download') }}Download</a></div></div>
+      </div>
+      <div class="banner inf" id="ex-fail" role="status" hidden>{{ icon('info') }}<div><b>No payload found</b><div style="font-weight:400" id="ex-fail-msg"></div></div></div>
+      <div id="log-box" hidden><h3 class="sub" style="margin-bottom:8px">Brute-Force Attempt Log</h3><div class="tw"><table><thead><tr><th>Method</th><th>Key Tried</th><th>Result</th><th class="r">Time</th></tr></thead><tbody id="log-body"></tbody></table></div></div>
+    </div>
+  </section>
+
+  <!-- ================= STRESS ================= -->
+  <section id="panel-stress" class="two" hidden>
+    <div class="card pad col rise" style="gap:20px">
+      <h2 class="sec">Distortion Scenario</h2>
+      <div><span class="lbl">Cover image</span>{{ cover_picker('pick-stress') }}</div>
+      <div><label class="lbl" for="st-text">Payload to embed with all three schemes</label><textarea class="field mono" id="st-text" rows="2">Redundancy test payload: the quick brown fox jumps over the lazy dog. Redundancy test payload: the quick brown fox jumps over the lazy dog.</textarea></div>
+      <div class="row" style="flex-wrap:nowrap;align-items:flex-end"><div class="grow"><label class="lbl" for="st-key">Passkey (PRNG scheme)</label><input class="field mono" id="st-key" value="stress-key"></div><div class="grow"><label class="lbl" for="st-primary">Image to download</label><select class="field" id="st-primary"><option value="sequential">Sequential LSB</option><option value="prng">PRNG LSB</option><option value="redundant">Redundant</option></select></div></div>
+      <div><span class="lbl">Distortions</span>
+        <div class="dcards" id="dcards">
+          {% for k, d in dist.items() %}
+          <div class="dcard{{ ' on' if k in ('jpeg', 'gaussian') }}" data-kind="{{ k }}">
+            <label class="chk" style="min-height:32px"><input type="checkbox" {{ 'checked' if k in ('jpeg', 'gaussian') }}><b>{{ d.label }}</b></label>
+            <label class="sm mu" for="d-{{ k }}">{{ d.param }}</label>
+            <input type="range" id="d-{{ k }}" min="{{ d.min }}" max="{{ d.max }}" step="{{ 0.05 if k in ('gaussian', 'saltpepper') else 1 }}" value="{{ d.default }}">
+            <span class="mono sm" data-val>{{ d.fmt.format(v=d.default) }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="banner er" id="st-err" role="alert" hidden>{{ icon('alert-c') }}<span class="msg"></span></div>
+      <div><button class="btn pri" type="button" id="st-btn">{{ icon('bolt') }}<span>Run Stress-Test</span></button></div>
+    </div>
+    <div class="card pad col rise" style="--i:1;gap:20px" aria-live="polite">
+      <h2 class="sec">Survival Matrix &amp; BER Comparison</h2>
+      <div class="empty" id="st-empty">{{ icon('flask', 'xl') }}<b>No stress test yet</b><span class="sm">Pick distortions and run the test. Each scheme is embedded, distorted, then extracted.</span></div>
+      <div class="col" id="st-skel" hidden><div class="skel" style="height:120px"></div><div class="skel" style="height:80px"></div></div>
+      <div class="col" id="st-out" hidden style="gap:20px">
+        <div class="tw"><table><thead><tr><th>Distortion</th><th>Parameter</th><th>Sequential</th><th>PRNG</th><th>Redundant</th><th class="r">Image</th></tr></thead><tbody id="st-body"></tbody></table></div>
+        <div><h3 class="sub" style="margin-bottom:12px">Bit error rate by scheme <span class="sm mu">(<span class="tip" tabindex="0" data-tip="Bit error rate: share of hidden bits that came back wrong. 0% is perfect, 50% is random.">what is BER?</span>)</span></h3><div class="col" id="st-bars" style="gap:16px"></div></div>
+        <div class="row"><a class="btn" id="st-dl" href="#" download>{{ icon('download') }}Download stress-tested image</a></div>
+      </div>
+      <div class="banner plain">{{ icon('info') }}<span><b>Why fragile LSB breaks under JPEG.</b> JPEG rounds each block's frequency coefficients, which rewrites the lowest bit of nearly every pixel. Sequential and PRNG schemes carry no redundancy, so BER lands near 50%, the same as guessing. Majority-vote repetition survives small, scattered damage such as light noise but not wholesale recompression.</span></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/workbench.js') }}"></script>{% endblock %}

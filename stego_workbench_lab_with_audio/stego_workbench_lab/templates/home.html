@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="wrap page" style="gap:48px;padding-top:56px">
+  <section class="hero">
+    <div class="col rise grow" style="flex-basis:440px;gap:24px">
+      <div class="eyebrow"><span class="dot"></span>Running locally on 127.0.0.1:5000</div>
+      <h1>Hide data.<br>Detect data.</h1>
+      <p class="t2" style="font-size:16px;line-height:26px;max-width:520px">Embed covert payloads into digital images and stress-test their survival against real-world compression and noise. Switch to the Steganalysis Lab to inspect suspect media using Chi-Square, LSB entropy, and residual variance scoring.</p>
+      <div class="row">
+        <a class="btn pri" href="{{ url_for('workbench') }}">{{ icon('lock') }}Open Workbench</a>
+        <a class="btn" href="{{ url_for('lab') }}">{{ icon('search') }}Open Lab</a>
+      </div>
+    </div>
+    <figure class="card rise grow col" style="--i:1;flex-basis:480px;margin:0;padding:20px;gap:16px">
+      <figcaption class="row between" style="align-items:baseline"><b>LSB plane, red channel</b><span class="mono sm mu">sample_texture.png · 1024 × 768</span></figcaption>
+      <div class="bits" role="img" aria-label="Bit-plane comparison. The left half shows clustered least-significant bits of a clean image. The right half shows evenly random bits after a full payload is embedded.">
+        {% for c in cells %}<div class="cell{{ ' on' if c }}"></div>{% endfor %}
+      </div>
+      <div class="row between sm mu"><span>Clean cover: bits cluster with the image</span><span>Stego: bits look like a coin toss</span></div>
+    </figure>
+  </section>
+
+  <section aria-label="Lab overview" class="col" style="gap:16px">
+    <h2 class="sec rise" style="--i:2">Lab Overview</h2>
+    {% if stats.total == 0 %}
+    <div class="card pad rise row between" style="--i:2" id="empty-state">
+      <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="badge inf" style="margin-top:4px">New User</span><div><div class="sec" style="font-size:18px;font-weight:600">No runs yet, try a sample</div><div class="t2">{{ samples }} calibrated cover images are ready in Sample Gallery to start your first embed or scan.</div></div></div>
+      <a class="btn pri" href="{{ url_for('guides') }}#gallery">Browse Samples{{ icon('arrow') }}</a>
+    </div>
+    {% endif %}
+    <div class="card statbar rise" style="--i:3">
+      <div class="stat"><div class="mu sm" style="font-weight:500">Total Runs</div><div class="v mono" id="stat-total">{{ stats.total }}</div><div class="mu sm">{{ 'Run an embed or scan to start' if stats.total == 0 else 'Across Workbench and Lab' }}</div></div>
+      <div class="stat"><div class="mu sm" style="font-weight:500">Last Action</div>
+        {% if stats.last %}<div class="v" style="font-size:20px" id="stat-last">{{ stats.last.operation }}</div><div class="mu sm" id="stat-last-t" data-iso="{{ stats.last.created_at }}">{{ stats.last.filename }}</div>
+        {% else %}<div class="v" style="font-size:20px">None yet</div><div class="mu sm">Nothing has been run</div>{% endif %}</div>
+      <div class="stat"><div class="mu sm" style="font-weight:500">Sample Images Ready</div><div class="v mono">{{ samples }} <span class="t2" style="font-size:14px;font-family:var(--font)">Presets</span></div><div class="mu sm">Gradient, texture, geometric</div></div>
+    </div>
+  </section>
+
+  <section class="navgrid" aria-label="Where to go">
+    <a class="card nc rise" style="--i:4" href="{{ url_for('workbench') }}">{{ icon('lock', 'lg') }}<h3 class="sec">Steganography Workbench</h3><p class="t2">Embed, Extract, and Stress-Test covert payloads with PSNR &amp; BER telemetry.</p><span class="go">Open{{ icon('arrow') }}</span></a>
+    <a class="card nc rise" style="--i:5" href="{{ url_for('lab') }}">{{ icon('search', 'lg') }}<h3 class="sec">Steganalysis Lab</h3><p class="t2">Inspect suspect images, compute Anomaly Scoring, and view LSB bit-plane histograms.</p><span class="go">Open{{ icon('arrow') }}</span></a>
+    <a class="card nc rise" style="--i:6" href="{{ url_for('guides') }}">{{ icon('book', 'lg') }}<h3 class="sec">Guides, Algorithms and Sample Presets</h3><p class="t2">Interactive tutorials, mathematical formulas, case studies, and calibrated test images.</p><span class="go">Open{{ icon('arrow') }}</span></a>
+    <a class="card nc rise" style="--i:7" href="{{ url_for('dashboard') }}">{{ icon('chart', 'lg') }}<h3 class="sec">Dashboard</h3><p class="t2">Run history, KPI metrics, forensic JSON reports, and researcher settings.</p><span class="go">Open{{ icon('arrow') }}</span></a>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module">
+  import { relTime } from "{{ url_for('static', filename='js/app.js') }}";
+  const t = document.getElementById("stat-last-t");
+  if (t) t.textContent = `${t.textContent} · ${relTime(t.dataset.iso)}`;
+</script>{% endblock %}

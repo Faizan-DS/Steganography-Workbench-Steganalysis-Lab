@@ -1,0 +1,9 @@
+{% from "partials/macros.html" import icon %}
+{% macro cover_picker(id) %}
+<div class="col" style="gap:8px" id="{{ id }}" data-picker>
+  <div class="cover-pick" data-thumbs aria-label="Cover images"><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div></div>
+  <label class="drop" data-drop><input class="sr" type="file" accept="image/png,image/jpeg" data-file>{{ icon('upload', 'lg') }}<b>Upload an image</b><span class="sm">PNG or JPEG, up to 5 MB. Drag and drop or click.</span></label>
+  <div class="banner er" data-banner role="alert" hidden>{{ icon('alert-c') }}<span class="msg"></span><button class="x" type="button" aria-label="Dismiss" onclick="this.parentElement.hidden=true">{{ icon('x') }}</button></div>
+  <div class="mono sm mu" data-meta>Select a cover image</div>
+</div>
+{% endmacro %}

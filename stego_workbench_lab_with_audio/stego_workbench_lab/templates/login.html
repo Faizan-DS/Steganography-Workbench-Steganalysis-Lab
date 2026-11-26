@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Login{% endblock %}
+{% block nav %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="split">
+  {% include "partials/authside.html" %}
+  <div class="authmain">
+    <form class="authform rise" id="login-form" style="--i:1" method="post" action="#" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div><h2>Welcome back</h2><p class="t2" style="margin-top:4px">Sign in to access your Stego Lab workspace and run history.</p></div>
+      {% if expired %}<div class="banner wn" role="status">{{ icon('clock') }}<span>Session expired. You were signed out after 30 minutes of inactivity.</span></div>{% endif %}
+      <div class="banner er" id="login-err" role="alert" hidden>{{ icon('alert-c') }}<span id="login-err-msg">Invalid username or password</span></div>
+      <div><label class="lbl" for="username">Username</label><input class="field" id="username" name="username" autocomplete="username" required autofocus></div>
+      <div>
+        <label class="lbl" for="password">Password</label>
+        <div style="position:relative"><input class="field" id="password" name="password" type="password" autocomplete="current-password" required style="padding-right:48px">
+        <button class="iconbtn" type="button" id="toggle-pw" aria-label="Show password" style="position:absolute;right:0;top:0;color:var(--mu)">{{ icon('eye') }}</button></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="remember">Remember me</label>
+      <button class="btn pri block" type="submit" id="login-btn"><span class="lbl-t">Login</span></button>
+      <div class="divider">or</div>
+      <button class="btn block" type="button" id="demo-btn">{{ icon('bolt') }}Quick Demo Login (Evaluator)</button>
+      <div style="text-align:center" class="t2">New here? <a href="{{ url_for('register_page') }}" style="color:var(--ac);font-weight:500">Create an account</a></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

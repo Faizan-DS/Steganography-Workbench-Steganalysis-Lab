@@ -1,0 +1,5 @@
+{% macro icon(name, cls='') -%}
+<svg class="ic {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{% macro footer_text() -%}Steganography Workbench and Steganalysis Lab — Educational use only{%- endmacro %}

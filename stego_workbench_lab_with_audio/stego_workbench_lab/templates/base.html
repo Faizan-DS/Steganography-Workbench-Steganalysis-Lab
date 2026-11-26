@@ -1,0 +1,80 @@
+{% from "partials/macros.html" import icon, footer_text %}<!doctype html>
+<html lang="en" data-theme="{{ settings.theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}Stego Lab{% endblock %} — Stego Lab</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem("stego-theme");
+      if ({{ 0 if user else 1 }} && (t === "dark" || t === "light")) document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='7' height='7' fill='%2333445F'/%3E%3Crect x='9' width='7' height='7' fill='%2333445F'/%3E%3Crect y='9' width='7' height='7' fill='%2333445F'/%3E%3Crect x='9' y='9' width='7' height='7' fill='%2314B8A6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body data-page="{{ ENDPOINT }}" data-auth="{{ 1 if user else 0 }}">
+{% include "partials/icons.html" %}
+<div id="offline" class="offline" role="alert" hidden>
+  {{ icon('wifi-off') }}<span>Server unreachable. Check that the app is still running.</span>
+  <button class="btn sm" type="button" id="offline-retry">Retry</button>
+</div>
+{% block nav %}
+{% if user %}
+<header class="nav">
+  <div class="navi">
+    <a class="brand" href="{{ url_for('home') }}"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i class="lsb"></i></span>Stego Lab</a>
+    <nav class="links" aria-label="Primary">
+      <a href="{{ url_for('home') }}" class="{{ 'on' if ENDPOINT == 'home' }}">Home</a>
+      <a href="{{ url_for('workbench') }}" class="{{ 'on' if ENDPOINT == 'workbench' }}">Steganography Workbench</a>
+      <a href="{{ url_for('audio_page') }}" class="{{ 'on' if ENDPOINT == 'audio_page' }}">Audio</a>
+    <a href="{{ url_for('lab') }}" class="{{ 'on' if ENDPOINT == 'lab' }}">Steganalysis Lab</a>
+      <a href="{{ url_for('guides') }}" class="{{ 'on' if ENDPOINT == 'guides' }}">Guides &amp; Presets</a>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ENDPOINT in ('dashboard', 'report_page') }}">Dashboard</a>
+    </nav>
+    <div class="navtools">
+      <button class="who" type="button" id="avatar-btn" aria-haspopup="true" aria-expanded="false" aria-controls="avatar-menu">
+        <span class="av" aria-hidden="true">{{ initials }}</span><span class="nm">{{ user.display_name }}</span>{{ icon('arrow', '') }}
+      </button>
+      <div class="pop" id="avatar-menu" role="menu" hidden>
+        <a href="{{ url_for('dashboard') }}#settings" role="menuitem">{{ icon('settings') }}Profile and Settings</a>
+        <button type="button" id="theme-toggle" role="menuitem">{{ icon('moon') }}<span id="theme-label">Dark theme</span></button>
+        <hr>
+        <a href="{{ url_for('logout') }}" role="menuitem">{{ icon('logout') }}Logout</a>
+      </div>
+      <button class="iconbtn burger" type="button" id="burger" aria-label="Open menu" aria-controls="drawer">{{ icon('menu', 'lg') }}</button>
+    </div>
+  </div>
+</header>
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="scrim" data-close-drawer></div>
+  <div class="panel" role="dialog" aria-label="Menu">
+    <div class="row between" style="margin-bottom:8px"><span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i class="lsb"></i></span>Stego Lab</span><button class="iconbtn" type="button" data-close-drawer aria-label="Close menu">{{ icon('x', 'lg') }}</button></div>
+    <a href="{{ url_for('home') }}" class="{{ 'on' if ENDPOINT == 'home' }}">Home</a>
+    <a href="{{ url_for('workbench') }}" class="{{ 'on' if ENDPOINT == 'workbench' }}">Steganography Workbench</a>
+    <a href="{{ url_for('audio_page') }}" class="{{ 'on' if ENDPOINT == 'audio_page' }}">Audio</a>
+    <a href="{{ url_for('lab') }}" class="{{ 'on' if ENDPOINT == 'lab' }}">Steganalysis Lab</a>
+    <a href="{{ url_for('guides') }}" class="{{ 'on' if ENDPOINT == 'guides' }}">Guides &amp; Presets</a>
+    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ENDPOINT in ('dashboard', 'report_page') }}">Dashboard</a>
+    <a href="{{ url_for('dashboard') }}#settings">Profile and Settings</a>
+    <button class="btn block" type="button" id="theme-toggle-m" style="margin-top:8px">{{ icon('moon') }}Toggle theme</button>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+<main>{% block content %}{% endblock %}</main>
+{% block footer %}
+{% if user %}<footer class="foot"><div class="wrap row between"><span>{{ footer_text() }}</span><span class="mono">127.0.0.1:5000 · v2.4.0</span></div></footer>{% endif %}
+{% endblock %}
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<div id="modal-host"></div>
+<script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/picker.html" import cover_picker %}
+{% block title %}Steganalysis Lab{% endblock %}
+{% block content %}
+<div class="wrap page" id="lab">
+  <div class="row between rise" style="align-items:flex-end">
+    <div><h1 class="title">Steganalysis Lab</h1><p class="lead" style="margin-top:4px">Detect covert spatial-domain payloads using statistical pair-of-values, bit-plane entropy, and residual variance.</p></div>
+    <div class="seg" role="group" aria-label="Function" id="fn-seg">
+      <button type="button" data-fn="scan" class="on" aria-pressed="true">1. Scan for Stego</button>
+      <button type="button" data-fn="steganalysis" aria-pressed="false">2. Steganalysis</button>
+      <button type="button" data-fn="detailed" aria-pressed="false">3. Detailed Analysis</button>
+    </div>
+  </div>
+  <p class="t2 sm" id="fn-hint">Scan for Stego: a quick verdict and score.</p>
+
+  <div class="two">
+    <section class="card pad col rise" style="--i:1;gap:20px">
+      <h2 class="sec">Upload / Select Sample</h2>
+      <div><span class="lbl">Image to inspect</span>{{ cover_picker('pick-sus') }}</div>
+      <div>
+        <label class="chk" style="justify-content:space-between"><b>Compare clean vs stego</b><input type="checkbox" id="cmp-on"></label>
+        <div id="cmp-box" hidden><span class="lbl">Clean reference (same dimensions)</span>{{ cover_picker('pick-clean') }}</div>
+      </div>
+      <div>
+        <h3 class="sub" style="margin-bottom:4px">Detection Checks</h3>
+        <label class="chk"><input type="checkbox" value="entropy" checked>LSB Entropy and Bit-Balance</label>
+        <label class="chk"><input type="checkbox" value="chi" checked>Chi-Square Pair-of-Values (PoV)</label>
+        <label class="chk"><input type="checkbox" value="residual" checked>Noise Residual &amp; Pixel Diff Variance</label>
+        <label class="chk off"><input type="checkbox" disabled>Deep Learning CNN <span class="badge">v3.0 · coming soon</span></label>
+      </div>
+      <div class="banner er" id="lab-err" role="alert" hidden>{{ icon('alert-c') }}<span class="msg"></span></div>
+      <div><button class="btn pri" type="button" id="run-btn">{{ icon('search') }}<span>Run Analysis</span></button></div>
+    </section>
+
+    <section class="card pad col rise" style="--i:2;gap:24px" aria-live="polite">
+      <div class="empty" id="res-empty">{{ icon('search', 'xl') }}<b>No analysis yet</b><span class="sm">Choose an image and select Run Analysis. The score, risk level and evidence appear here.</span></div>
+      <div class="col" id="res-skel" hidden style="gap:12px"><div class="skel" style="height:140px"></div><div class="skel" style="height:90px"></div></div>
+      <div class="col" id="res" hidden style="gap:24px">
+        <div class="row" style="gap:32px;align-items:center">
+          <div style="flex:0 0 260px;max-width:100%" id="gauge"></div>
+          <div class="col grow" style="gap:8px;flex-basis:220px">
+            <div class="mu sm" style="font-weight:500">Suspicion</div>
+            <div class="mono" style="font-size:56px;line-height:56px;font-weight:500;letter-spacing:-1px"><span id="score">0</span>%</div>
+            <div><span class="badge lg" id="risk"></span></div>
+            <div class="mono sm mu">Low &lt; {{ thresholds[0] }} · Moderate {{ thresholds[0] }}–{{ thresholds[1] }} · High &gt; {{ thresholds[1] }}<br>Score = {{ '%.2f'|format(weights.entropy) }} entropy + {{ '%.2f'|format(weights.chi) }} chi-square + {{ '%.2f'|format(weights.residual) }} residual</div>
+          </div>
+        </div>
+        <div id="cmp-res" class="banner plain" hidden>{{ icon('info') }}<span id="cmp-res-t"></span></div>
+        <div id="cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="two" id="evidence" hidden>
+    <section class="card pad col rise" style="gap:16px">
+      <div class="row between"><h2 class="sec">LSB Bit-Plane</h2><div class="seg sm" id="chan" role="group" aria-label="Channel"><button type="button" data-ch="All" class="on">All</button><button type="button" data-ch="R">R</button><button type="button" data-ch="G">G</button><button type="button" data-ch="B">B</button></div></div>
+      <img class="planeimg" id="plane" alt="Least-significant bit plane of the analysed image">
+      <div class="sm mu">An untouched photo shows structure in this plane. Evenly mixed bits across the whole image suggest an embedded payload.</div>
+    </section>
+    <section class="card pad col rise" style="--i:1;gap:16px">
+      <div class="row between"><h2 class="sec">RGB / LSB Distribution</h2><div class="row sm mu" style="gap:12px"><span class="row" style="gap:6px"><i class="dot-s" style="background:var(--mu)"></i>Bit 0</span><span class="row" style="gap:6px"><i class="dot-s" style="background:var(--ac)"></i>Bit 1</span></div></div>
+      <div class="row" style="flex-wrap:nowrap;gap:16px;align-items:flex-end" id="dist"></div>
+      <div class="sm mu">LSB 0 vs 1 frequency by channel. A clean photograph drifts away from a perfect 50 / 50 split.</div>
+      <div id="heat-box" hidden><h3 class="sub" style="margin:8px 0">Where the image looks random (8 × 8 regions)</h3><div class="heat" id="heat"></div></div>
+    </section>
+  </div>
+
+  <div class="card pad-s row rise" style="gap:12px;align-items:flex-start;flex-wrap:nowrap">{{ icon('info', 'lg') }}<div><b>Scientific Limitations and Caveats</b><div class="t2">Statistical steganalysis yields probabilistic indicators, not proof. High-texture natural images can trigger false positives, while ultra-low payloads (&lt;1%) or spread-spectrum schemes may evade spatial PoV tests.</div></div></div>
+
+  <div class="row" id="actions" hidden>
+    <a class="btn pri" id="view-report" href="#">{{ icon('file') }}View Anomaly Report</a>
+    <button class="btn" type="button" id="export-json">{{ icon('code') }}Export JSON Forensics Report</button>
+    <button class="btn" type="button" id="save-btn">Save to History</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/lab.js') }}"></script>{% endblock %}
